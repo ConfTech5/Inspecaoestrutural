@@ -562,7 +562,7 @@ var PDFREL = (function () {
     var lista = ordena(LIST).filter(function (i) { return FILTRO === 'todas' || (FILTRO === 'hoje' && i.data === h) || (FILTRO === 'rasc' && i.status !== 'concluida') || (FILTRO === 'conc' && i.status === 'concluida') || (FILTRO === 'naoenv' && i.status === 'concluida' && !i.exportadoEm); });
     var nsel = Object.keys(SEL).filter(function (k) { return SEL[k] && LIST.some(function (i) { return i.id === k && i.status === 'concluida'; }); }).length;
     return topbar('Inspeção de Estruturas', CFG.inspetor || marca().nome || 'App de campo', false, '<button class="iconbtn" data-act="cfg" aria-label="Configurações">' + ICON.gear + '</button>') +
-      '<main><section class="hero"><div class="brandrow"><span class="logo-pill"><img src="' + logoSrc() + '" alt="' + E(marca().nome || '') + '"></span></div><div class="kick">' + (marca().nome ? E(marca().nome) + ' · ' : '') + 'Integridade estrutural</div><h1>Inspeção visual de estruturas</h1><p>Preencha em campo, sem internet, e envie o arquivo ao gestor.</p>' +
+      '<main><section class="hero"><div class="brandrow"><span class="logo-pill"><img src="' + logoSrc() + '" alt="' + E(marca().nome || '') + '"></span></div><div class="kick">' + E([marca().nome, marca().programa || 'Integridade estrutural'].filter(Boolean).join(' - ')) + '</div><h1>Inspeção visual de estruturas</h1><p>Preencha em campo, sem internet, e envie o arquivo ao gestor.</p>' +
       '<div class="stats"><div class="stat"><b>' + rasc + '</b><span>em andamento</span></div><div class="stat"><b>' + conc.length + '</b><span>concluídas</span></div><div class="stat"><b>' + naoEnv + '</b><span>a enviar</span></div></div></section>' +
       (CFG.cadastro ? '' : '<div class="card" style="border:2px solid var(--navy6)"><h2>Primeiro acesso</h2><p class="small" style="margin:0 0 10px">Carregue o arquivo de configuração enviado pelo gestor. Ele traz áreas, equipamentos, inspetores e o e-mail de envio. Só é preciso fazer isso uma vez.</p><button class="btn primary block" data-act="impcad">Carregar configuração (.json)</button></div>') +
       (location.protocol === 'file:' ? '' : '<div class="tiny muted" id="offchip" style="text-align:center;margin:0 0 8px">' + txtOffline() + '</div>') +
@@ -593,7 +593,7 @@ var PDFREL = (function () {
       '<label class="f"><span>Data <b class="req">*</b></span><input type="date" id="f_data" value="' + E(f.data) + '"></label>' +
       '<label class="f"><span>Área <b class="req">*</b></span><select id="f_area">' + optSel(areas, f.areaSel, 'Selecione a área…') + '</select><input type="text" id="f_area_o" class="' + (f.areaSel === '__outra' ? '' : 'hidden') + '" style="margin-top:6px" placeholder="Digite a área" value="' + E(f.areaSel === '__outra' ? f.area : '') + '"></label>' +
       '<label class="f"><span>Subárea <b class="req">*</b></span><select id="f_sub">' + optSel(subs, f.subSel, 'Selecione a subárea…') + '</select><input type="text" id="f_sub_o" class="' + (f.subSel === '__outra' ? '' : 'hidden') + '" style="margin-top:6px" placeholder="Digite a subárea" value="' + E(f.subSel === '__outra' ? f.subarea : '') + '"></label>' +
-      '<div class="f" style="margin-bottom:12px"><span style="display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bottom:4px">Tipo de estrutura <b class="req">*</b></span><div class="tipo3" id="f_tipo">' + [['metalica', 'Metálica'], ['civil', 'Civil'], ['mista', 'Mista']].map(function (t) { return '<button type="button" data-act="tipo" data-v="' + t[0] + '" class="' + (f.tipo === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div></div>' +
+      '<div class="f" style="margin-bottom:12px"><span style="display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bottom:4px">Tipo de estrutura <b class="req">*</b></span><div class="tipo3" id="f_tipo" style="grid-template-columns:repeat(auto-fit,minmax(90px,1fr))">' + [['metalica', 'Metálica'], ['civil', 'Civil']].concat(EDITANDO && CUR && CUR.tipo === 'mista' ? [['mista', 'Mista']] : []).map(function (t) { return '<button type="button" data-act="tipo" data-v="' + t[0] + '" class="' + (f.tipo === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div></div>' +
       '<label class="f"><span>Identificação da estrutura <b class="req">*</b></span><select id="f_elem">' + optSel(elementos(), f.elemSel, 'Silo, laje, parede, plataforma…') + '</select><input type="text" id="f_elem_o" class="' + (f.elemSel === '__outra' ? '' : 'hidden') + '" style="margin-top:6px" placeholder="Digite o tipo de estrutura" value="' + E(f.elemSel === '__outra' ? f.elemento : '') + '"></label>' +
       '<label class="f"><span>Detalhe da estrutura (opcional)</span><input type="text" id="f_comp" value="' + E(f.comp) + '" placeholder="Ex.: Silo 02, face norte, nível +12 m"></label>' +
       '<label class="f"><span>Equipamento (opcional)</span><input type="text" id="f_equip" list="dl_equip" value="' + E(f.equipamento) + '" placeholder="Deixe em branco se a estrutura abrange vários" autocomplete="off"><datalist id="dl_equip"></datalist></label>' +
@@ -663,11 +663,16 @@ var PDFREL = (function () {
   }
   function getAcoes(it) { if (!Array.isArray(it.acoes)) it.acoes = C.acoesDe(it).map(function (a) { return { id: a.id, acao: a.acao, prazo: a.prazo, responsavel: a.responsavel }; }); return it.acoes; }
   function novaAcao(it) { var pz = prazos()[3]; return { id: 'A' + (getAcoes(it).length + 1) + '-' + Math.random().toString(36).slice(2, 5), acao: '', prazo: '', responsavel: '', nota: '' }; }
+  function campoResp(it, a) {
+    var l = responsaveis().slice().sort(function (x, y) { return x.localeCompare(y, 'pt-BR'); }), v = a.responsavel || '', fora = !!v && l.indexOf(v) < 0, d = ' data-id="' + it.id + '" data-aid="' + a.id + '"';
+    return '<div class="f"><label class="f" style="margin-bottom:0"><span>Responsável (opcional)</span>' + (l.length ? '<select data-resp' + d + '>' + optSel(l, fora ? '__outra' : v, 'Selecione o responsável…').replace('<option value="__outra">Outra (', '<option value="__outra"' + (fora ? ' selected' : '') + '>Outro (') + '</select>' : '') + '</label>' +
+      '<input type="text" data-fa="responsavel"' + d + ' class="' + (l.length && !fora ? 'hidden' : '') + '" style="margin:6px 0 12px" value="' + E(v) + '" placeholder="Digite o nome ou setor" aria-label="Nome do responsável" autocomplete="off"></div>';
+  }
   function acoesHTML(it) {
     var l = getAcoes(it); if (!l.length) l.push(novaAcao(it));
     return l.map(function (a, j) {
-      return '<div class="acao"><label class="f"><span>Sugestão do inspetor (opcional)</span><div class="tawrap"><textarea data-fa="acao" data-id="' + it.id + '" data-aid="' + a.id + '" placeholder="Se quiser, sugira o que fazer ou avise se isolou a área">' + E(a.acao) + '</textarea><button type="button" class="mic" data-act="mic" aria-label="Ditar">' + ICON.mic + '</button></div></label>' +
-        '<label class="f"><span>Nota SAP aberta (opcional, 8 números)</span><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" data-fa="nota" data-id="' + it.id + '" data-aid="' + a.id + '" value="' + E(a.nota || '') + '" placeholder="Ex.: 10234567"></label></div>';
+      return '<div class="acao"><label class="f"><span>Ação sugerida (opcional)</span><div class="tawrap"><textarea data-fa="acao" data-id="' + it.id + '" data-aid="' + a.id + '" placeholder="Se quiser, sugira o que fazer ou avise se isolou a área">' + E(a.acao) + '</textarea><button type="button" class="mic" data-act="mic" aria-label="Ditar">' + ICON.mic + '</button></div></label>' +
+        campoResp(it, a) + '<label class="f"><span>Nota SAP aberta (opcional, 8 números)</span><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" data-fa="nota" data-id="' + it.id + '" data-aid="' + a.id + '" value="' + E(a.nota || '') + '" placeholder="Ex.: 10234567"></label></div>';
     }).join('');
   }
   function fotosHTML(lista, key) {
@@ -880,7 +885,7 @@ var PDFREL = (function () {
       '<div class="card"><h2>Configuração do gestor</h2><p class="small muted">' + (c.geradoEm ? 'Cadastro carregado em ' + C.fmtDataHora(c.geradoEm) + ' (' + Object.keys(catalogo()).length + ' áreas).' : 'Nenhuma configuração carregada ainda.') + ' Quando o gestor enviar um arquivo atualizado, carregue aqui. As inspeções já feitas não mudam.</p><button class="btn block" data-act="impcad">Carregar configuração (.json)</button>' + (c.geradoEm ? '<button class="btn block danger" style="margin-top:8px" data-act="limpcad">Remover configuração deste aparelho</button>' : '') + '</div>' +
       '<div class="card"><h2>Backup</h2><p class="small muted">Guarda todas as inspeções deste aparelho (inclusive em andamento) em um arquivo.</p><div class="btn-grid"><button class="btn" data-act="backup">Exportar backup</button><button class="btn" data-act="restaurar">Restaurar backup</button></div></div>' +
       '<div class="card"><h2>Espaço no aparelho</h2><p class="small muted">' + env + ' inspeção(ões) já enviada(s). Apague-as após confirmar o recebimento pelo gestor.</p><button class="btn danger block" data-act="limpenv"' + (env ? '' : ' disabled') + '>Excluir inspeções já enviadas</button></div>' +
-      '<p class="tiny muted" style="text-align:center">Inspeção de Estruturas · app de campo v2.1 · funciona sem internet (o ditado por voz usa o serviço do Android e pode exigir sinal)</p></main>';
+      '<p class="tiny muted" style="text-align:center">Inspeção de Estruturas · app de campo v2.2 · funciona sem internet (o ditado por voz usa o serviço do Android e pode exigir sinal)</p></main>';
   }
   function pickArquivo(accept) { return new Promise(function (res) { var i = document.createElement('input'); i.type = 'file'; i.accept = accept || '.json,application/json,text/plain,*/*'; i.style.display = 'none'; document.body.appendChild(i); i.onchange = function () { var f = i.files[0]; setTimeout(function () { i.remove(); }, 1000); res(f); }; i.click(); }); }
   async function importarCadastro() {
@@ -986,6 +991,10 @@ var PDFREL = (function () {
   });
   document.addEventListener('change', function (e) {
     var t = e.target;
+    if ('resp' in t.dataset && CUR) {
+      var itR = CUR.itens.find(function (x) { return x.id === t.dataset.id; }), acR = itR && getAcoes(itR).find(function (x) { return x.id === t.dataset.aid; }), inp = t.closest('.acao').querySelector('[data-fa="responsavel"]'), ou = t.value === '__outra';
+      if (acR) { acR.responsavel = ou ? '' : t.value; inp.value = acR.responsavel; inp.classList.toggle('hidden', !ou); if (ou) inp.focus(); salvar(); }
+    }
     if (VIEW === 'form') {
       if (t.id === 'f_area') { lerForm0(); FORM.areaSel = t.value; FORM.area = t.value === '__outra' ? '' : t.value; FORM.subSel = ''; FORM.subarea = ''; rerenderForm(); }
       else if (t.id === 'f_insp_s') { lerForm0(); FORM.inspSel = t.value; FORM.inspetor = t.value === '__outra' ? '' : t.value; rerenderForm(); }
