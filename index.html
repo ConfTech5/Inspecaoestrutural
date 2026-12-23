@@ -882,17 +882,20 @@ var PDFREL = (function () {
     var out = []; for (var k = 0; k < list.length; k++) out.push(await hidratar(list[k]));
     return { formato: C.FORMATO, versao: 1, tipo: tipo, geradoEm: C.agoraISO(), inspetor: CFG.inspetor || (list[0] && list[0].inspetor) || '', inspecoes: out };
   }
-  /* Nome do arquivo: INSP_data_INSPETOR_SUBAREA_ESTRUTURA_NIVEL_codigo
-     "_" separa os campos e "-" separa palavras; o fluxo usa o 3º campo como pasta do inspetor. */
+  /* Nome do arquivo: INSP_data_INSPETOR_Tipo_SUBAREA_ESTRUTURA_NIVEL_codigo
+     "_" separa os campos e "-" separa palavras. O fluxo grava em Inspecoes/<4º campo>/<3º campo>,
+     por isso o tipo é escrito exatamente como o nome da pasta. */
   function seg(s, n) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, '-').slice(0, n || 32).replace(/^-+|-+$/g, '') || 'NAO-INFORMADO'; }
   var NIVEL_ARQ = ['N0-SEM-DEFEITO', 'N1-MENOR', 'N2-SIGNIFICATIVO', 'N3-CRITICO'];
   function estr(p) { var t = String(p.identificacao || ''), pre = (p.elemento || '') + ' – ', det = p.elemento && t.indexOf(pre) === 0 ? t.slice(pre.length) : ''; if (det && seg(det).indexOf(seg(p.elemento)) === 0) t = det; return t + (p.equipamento ? ' ' + p.equipamento : ''); }
+  /* rota que mistura metálica e civil vai inteira para Rotas; as demais, para a pasta do tipo */
+  function pastaTipo(list) { var t = list[0].tipo; return list.every(function (x) { return x.tipo === t; }) && { metalica: 'Metalica', civil: 'Civil' }[t] || 'Rotas'; }
   function nomeArquivo(list, tipo) {
     var p = list[0], nv = Math.max.apply(null, list.map(C.nivelInsp)), insp = list.every(function (x) { return x.inspetor === p.inspetor; }) ? p.inspetor : (CFG.inspetor || p.inspetor), rev = function (x) { return x.revisao > 1 ? '-R' + x.revisao : ''; };
-    if (tipo !== 'rota') return ['INSP', p.data, seg(insp), seg(p.subarea), seg(estr(p), 44), NIVEL_ARQ[nv], p.id.slice(-6) + rev(p)].join('_');
+    if (tipo !== 'rota') return ['INSP', p.data, seg(insp), pastaTipo(list), seg(p.subarea), seg(estr(p), 44), NIVEL_ARQ[nv], p.id.slice(-6) + rev(p)].join('_');
     var subs = list.map(function (x) { return x.subarea; }).filter(function (x, k, a) { return a.indexOf(x) === k; }), h = 5381;
     list.map(function (x) { return x.id + rev(x); }).sort().join().split('').forEach(function (ch) { h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0; });
-    return ['INSP', list.map(function (x) { return x.data; }).sort()[0], seg(insp), 'ROTA-' + list.length + (list.length > 1 ? '-INSPECOES' : '-INSPECAO'), seg(subs[0]) + (subs.length > 1 ? '-E-MAIS-' + (subs.length - 1) : ''), NIVEL_ARQ[nv], ('000000' + h.toString(36).toUpperCase()).slice(-6)].join('_');
+    return ['INSP', list.map(function (x) { return x.data; }).sort()[0], seg(insp), pastaTipo(list), 'ROTA-' + list.length + (list.length > 1 ? '-INSPECOES' : '-INSPECAO'), seg(subs[0]) + (subs.length > 1 ? '-E-MAIS-' + (subs.length - 1) : ''), NIVEL_ARQ[nv], ('000000' + h.toString(36).toUpperCase()).slice(-6)].join('_');
   }
   function emailGestor() { return CFG.emailGestor || ''; }
 
@@ -959,7 +962,7 @@ var PDFREL = (function () {
       '<div class="card"><h2>Configuração do gestor</h2><p class="small muted">' + (c.geradoEm ? 'Cadastro carregado em ' + C.fmtDataHora(c.geradoEm) + ' (' + Object.keys(catalogo()).length + ' áreas).' : 'Nenhuma configuração carregada ainda.') + ' Quando o gestor enviar um arquivo atualizado, carregue aqui. As inspeções já feitas não mudam.</p><button class="btn block" data-act="impcad">Carregar configuração (.json)</button>' + (c.geradoEm ? '<button class="btn block danger" style="margin-top:8px" data-act="limpcad">Remover configuração deste aparelho</button>' : '') + '</div>' +
       '<div class="card"><h2>Backup</h2><p class="small muted">Guarda todas as inspeções deste aparelho (inclusive em andamento) em um arquivo.</p><div class="btn-grid"><button class="btn" data-act="backup">Exportar backup</button><button class="btn" data-act="restaurar">Restaurar backup</button></div></div>' +
       '<div class="card"><h2>Espaço no aparelho</h2><p class="small muted">' + env + ' inspeção(ões) já enviada(s). Apague-as após confirmar o recebimento pelo gestor.</p><button class="btn danger block" data-act="limpenv"' + (env ? '' : ' disabled') + '>Excluir inspeções já enviadas</button></div>' +
-      '<p class="tiny muted" style="text-align:center">Inspeção de Estruturas · app de campo v3.0 · funciona sem internet (o ditado por voz usa o serviço do Android e pode exigir sinal)</p></main>';
+      '<p class="tiny muted" style="text-align:center">Inspeção de Estruturas · app de campo v3.1 · funciona sem internet (o ditado por voz usa o serviço do Android e pode exigir sinal)</p></main>';
   }
   function pickArquivo(accept) { return new Promise(function (res) { var i = document.createElement('input'); i.type = 'file'; i.accept = accept || '.json,application/json,text/plain,*/*'; i.style.display = 'none'; document.body.appendChild(i); i.onchange = function () { var f = i.files[0]; setTimeout(function () { i.remove(); }, 1000); res(f); }; i.click(); }); }
   function aplicaCadastro(j) { var ant = cad(); CFG.cadastro = { catalogo: j.catalogo, elementos: j.elementos, perguntas: j.perguntas, referencias: j.referencias || {}, prazos: j.prazos, responsaveis: j.responsaveis, geradoEm: j.geradoEm || C.agoraISO(), marca: j.marca || ant.marca || null, refsPadrao: j.refsPadrao || ant.refsPadrao || null }; }
