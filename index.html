@@ -938,9 +938,11 @@ var PDFREL = (function () {
     /* o fluxo do Power Automate reconhece o e-mail por INSPECAO-CAMPO no começo do assunto */
     var assunto = 'INSPECAO-CAMPO | Nível ' + nv + (nv === 3 ? ' CRÍTICO' : '') + ' | ' + tipos + ' | ' + quem + ' | ' + oque + ' | ' + C.fmtData(list[0].data);
     var texto = 'Para: ' + para + '\n\nSegue inspeção estrutural realizada por ' + quem + '.\n\n' + list.map(function (i) { var r = C.resumo(i); return '- ' + C.fmtData(i.data) + ' | ' + i.area + ' / ' + i.subarea + ' | ' + i.identificacao + (i.equipamento ? ' | ' + i.equipamento : '') + ' | ' + C.TIPOS[i.tipo] + ' | Nível ' + r.nivel + (r.criticos ? ' | ' + plural(r.criticos, 'item crítico', 'itens críticos') : ''); }).join('\n') + '\n\nO PDF é o relatório para leitura. Não renomeie os anexos.';
+    /* no iPhone o título é ignorado e o Outlook usa a primeira linha do texto como assunto */
+    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1), corpo = ios ? assunto + '\n\n' + texto : texto;
     var abriu = false, compartilhar = function () {
       copiar(para);
-      navigator.share({ files: pode, title: assunto, text: texto }).then(function () { abriu = true; var b = $('.modalbg [data-k="1"]'); if (b) b.click(); }).catch(function (e) { if (e && e.name !== 'AbortError') toast('Não foi possível abrir o e-mail (' + (e.name || 'erro') + '). Use “Salvar em arquivos do celular”.', 6000); });
+      navigator.share({ files: pode, title: assunto, text: corpo }).then(function () { abriu = true; var b = $('.modalbg [data-k="1"]'); if (b) b.click(); }).catch(function (e) { if (e && e.name !== 'AbortError') toast('Não foi possível abrir o e-mail (' + (e.name || 'erro') + '). Use “Salvar em arquivos do celular”.', 6000); });
       return false;
     };
     var html = '<div class="destino">' + ICON.mail + '<div class="grow"><small>Destino</small><b>' + emailHTML(para) + '</b></div></div>' +
@@ -962,7 +964,7 @@ var PDFREL = (function () {
       '<div class="card"><h2>Configuração do gestor</h2><p class="small muted">' + (c.geradoEm ? 'Cadastro carregado em ' + C.fmtDataHora(c.geradoEm) + ' (' + Object.keys(catalogo()).length + ' áreas).' : 'Nenhuma configuração carregada ainda.') + ' Quando o gestor enviar um arquivo atualizado, carregue aqui. As inspeções já feitas não mudam.</p><button class="btn block" data-act="impcad">Carregar configuração (.json)</button>' + (c.geradoEm ? '<button class="btn block danger" style="margin-top:8px" data-act="limpcad">Remover configuração deste aparelho</button>' : '') + '</div>' +
       '<div class="card"><h2>Backup</h2><p class="small muted">Guarda todas as inspeções deste aparelho (inclusive em andamento) em um arquivo.</p><div class="btn-grid"><button class="btn" data-act="backup">Exportar backup</button><button class="btn" data-act="restaurar">Restaurar backup</button></div></div>' +
       '<div class="card"><h2>Espaço no aparelho</h2><p class="small muted">' + env + ' inspeção(ões) já enviada(s). Apague-as após confirmar o recebimento pelo gestor.</p><button class="btn danger block" data-act="limpenv"' + (env ? '' : ' disabled') + '>Excluir inspeções já enviadas</button></div>' +
-      '<p class="tiny muted" style="text-align:center">Inspeção de Estruturas · app de campo v3.1 · funciona sem internet (o ditado por voz usa o serviço do Android e pode exigir sinal)</p></main>';
+      '<p class="tiny muted" style="text-align:center">Inspeção de Estruturas · app de campo v3.2 · funciona sem internet (o ditado por voz usa o serviço do Android e pode exigir sinal)</p></main>';
   }
   function pickArquivo(accept) { return new Promise(function (res) { var i = document.createElement('input'); i.type = 'file'; i.accept = accept || '.json,application/json,text/plain,*/*'; i.style.display = 'none'; document.body.appendChild(i); i.onchange = function () { var f = i.files[0]; setTimeout(function () { i.remove(); }, 1000); res(f); }; i.click(); }); }
   function aplicaCadastro(j) { var ant = cad(); CFG.cadastro = { catalogo: j.catalogo, elementos: j.elementos, perguntas: j.perguntas, referencias: j.referencias || {}, prazos: j.prazos, responsaveis: j.responsaveis, geradoEm: j.geradoEm || C.agoraISO(), marca: j.marca || ant.marca || null, refsPadrao: j.refsPadrao || ant.refsPadrao || null }; }
